@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAdmin, clearAdminSession } from '@/lib/auth';
-import { getPolls, getUsers, upsertPoll, deletePoll } from '@/lib/db';
+import { getPolls, getUsers, upsertPoll, deletePoll, setActivePoll, getVoteRecords } from '@/lib/db';
 import { DatabasePoll, DatabaseUser, NomineeData } from '@/types/database';
+import { exportPollResultsToExcel } from '@/lib/exportToExcel';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -68,6 +69,29 @@ export default function AdminDashboard() {
     const success = await deletePoll(pollId);
     if (success) {
       loadData();
+    }
+  };
+
+  const handleSetActivePoll = async (pollId: string) => {
+    if (!confirm('이 투표를 활성화하시겠습니까? 다른 투표는 자동으로 비활성화됩니다.')) return;
+
+    const success = await setActivePoll(pollId);
+    if (success) {
+      alert('투표가 활성화되었습니다.');
+      loadData();
+    } else {
+      alert('투표 활성화에 실패했습니다.');
+    }
+  };
+
+  const handleExportToExcel = async (poll: DatabasePoll) => {
+    try {
+      const voteRecords = await getVoteRecords(poll.id);
+      exportPollResultsToExcel(poll, voteRecords, users);
+      alert('엑셀 파일이 다운로드되었습니다.');
+    } catch (error) {
+      console.error('엑셀 다운로드 실패:', error);
+      alert(`엑셀 다운로드 중 오류가 발생했습니다: ${error instanceof Error ? error.message : '알 수 없는 오류'}`);
     }
   };
 
@@ -195,7 +219,18 @@ export default function AdminDashboard() {
               <div key={poll.id} className="bg-[#1A1A1A] rounded-lg p-6 border border-[#2A2A2A]">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-white mb-2">{poll.title}</h3>
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-xl font-bold text-white">{poll.title}</h3>
+                      {poll.is_active ? (
+                        <span className="bg-green-500/20 text-green-400 text-xs font-semibold px-2.5 py-1 rounded-full border border-green-500/30">
+                          활성화됨
+                        </span>
+                      ) : (
+                        <span className="bg-gray-500/20 text-gray-400 text-xs font-semibold px-2.5 py-1 rounded-full border border-gray-500/30">
+                          비활성화
+                        </span>
+                      )}
+                    </div>
                     {poll.description && (
                       <p className="text-gray-500 text-sm mb-1">{poll.description}</p>
                     )}
@@ -204,6 +239,21 @@ export default function AdminDashboard() {
                     </p>
                   </div>
                   <div className="flex gap-2">
+                    {!poll.is_active && (
+                      <button
+                        onClick={() => handleSetActivePoll(poll.id)}
+                        className="px-4 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 transition-colors border border-green-500/30"
+                      >
+                        활성화
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleExportToExcel(poll)}
+                      className="px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg hover:bg-blue-500/30 transition-colors border border-blue-500/30"
+                      title="엑셀 파일로 다운로드"
+                    >
+                      📥 엑셀
+                    </button>
                     <button
                       onClick={() => handleEditPoll(poll)}
                       className="px-4 py-2 bg-[#2A2A2A] text-[#D4AF37] rounded-lg hover:bg-[#3A3A3A] transition-colors"

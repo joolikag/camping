@@ -11,6 +11,7 @@ export interface DatabasePoll {
   title: string; // 투표 제목
   description?: string; // 투표 설명
   nominees: NomineeData[]; // 후보자 리스트
+  is_active?: boolean; // 활성 투표 여부 (한 번에 하나만 활성화 가능)
   created_at?: string;
   updated_at?: string;
 }

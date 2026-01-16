@@ -70,6 +70,26 @@ export async function getPolls(): Promise<DatabasePoll[]> {
   return data || [];
 }
 
+/**
+ * 활성 투표만 가져오기 (한 번에 하나만)
+ */
+export async function getActivePoll(): Promise<DatabasePoll | null> {
+  const { data, error } = await supabase
+    .from('polls')
+    .select('*')
+    .eq('is_active', true)
+    .single();
+
+  if (error) {
+    // 활성 투표가 없으면 null 반환 (에러가 아님)
+    if (error.code === 'PGRST116') return null;
+    console.error('활성 투표 가져오기 실패:', error);
+    return null;
+  }
+
+  return data;
+}
+
 // 호환성을 위한 별칭
 export const getVotes = getPolls;
 
@@ -164,6 +184,54 @@ export async function getVoteRecords(pollId: string): Promise<VoteRecord[]> {
   }
 
   return data || [];
+}
+
+/**
+ * 사용자가 특정 투표에 이미 투표했는지 확인
+ */
+export async function hasUserVotedInPoll(userId: string, pollId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('vote_records')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('poll_id', pollId)
+    .limit(1);
+
+  if (error) {
+    console.error('투표 기록 확인 실패:', error);
+    return false;
+  }
+
+  return (data && data.length > 0);
+}
+
+/**
+ * 활성 투표 설정 (다른 투표는 자동으로 비활성화)
+ */
+export async function setActivePoll(pollId: string): Promise<boolean> {
+  // 먼저 모든 투표를 비활성화
+  const { error: deactivateError } = await supabase
+    .from('polls')
+    .update({ is_active: false })
+    .neq('id', pollId);
+
+  if (deactivateError) {
+    console.error('투표 비활성화 실패:', deactivateError);
+    return false;
+  }
+
+  // 선택한 투표를 활성화
+  const { error: activateError } = await supabase
+    .from('polls')
+    .update({ is_active: true })
+    .eq('id', pollId);
+
+  if (activateError) {
+    console.error('투표 활성화 실패:', activateError);
+    return false;
+  }
+
+  return true;
 }
 
 /**

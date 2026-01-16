@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS polls (
   title TEXT NOT NULL,
   description TEXT,
   nominees JSONB NOT NULL DEFAULT '[]'::jsonb,
+  is_active BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -31,28 +32,28 @@ CREATE TABLE IF NOT EXISTS vote_records (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 4. 19명의 사용자 초기 데이터 삽입
+-- 4. 19명의 사용자 초기 데이터 삽입 (실제 참가자 명단)
 INSERT INTO users (id, name, weight) VALUES
-('user1', '김철수', 1),
-('user2', '이영희', 2),
-('user3', '박민수', 3),
-('user4', '정수진', 1),
-('user5', '최동현', 5),
-('user6', '강미영', 1),
-('user7', '윤태호', 2),
-('user8', '임지은', 1),
-('user9', '한소희', 3),
-('user10', '오준혁', 1),
-('user11', '신유진', 2),
-('user12', '조성민', 1),
-('user13', '배수진', 4),
-('user14', '홍길동', 1),
-('user15', '김민지', 2),
-('user16', '이준호', 1),
-('user17', '박서연', 3),
-('user18', '최우진', 1),
-('user19', '강하늘', 2)
-ON CONFLICT (id) DO NOTHING;
+('user1', '강신오', 1),
+('user2', '곽유건', 200),
+('user3', '권성재', 31),
+('user4', '김한휘', 1),
+('user5', '나규승', 5),
+('user6', '남예준', 198),
+('user7', '문쌍준', 2),
+('user8', '박요한', 1),
+('user9', '백진현', 3),
+('user10', '엄주환', 199),
+('user11', '엄준원', 2),
+('user12', '이상현', 1),
+('user13', '이설민', 4),
+('user14', '이용현', 1),
+('user15', '이지훈', 2),
+('user16', '전현태', 1),
+('user17', '조서현', 3),
+('user18', '조현욱', 1),
+('user19', '최승원', 2)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, weight = EXCLUDED.weight;
 
 -- 5. Row Level Security (RLS) 활성화 및 정책 설정
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -87,5 +88,6 @@ CREATE POLICY "Vote records are insertable by everyone" ON vote_records FOR INSE
 CREATE INDEX IF NOT EXISTS idx_vote_records_user_id ON vote_records(user_id);
 CREATE INDEX IF NOT EXISTS idx_vote_records_poll_id ON vote_records(poll_id);
 CREATE INDEX IF NOT EXISTS idx_users_voted ON users(voted);
+
 
 

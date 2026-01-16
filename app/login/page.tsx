@@ -70,7 +70,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-[#D4AF37] to-[#F4E4BC] bg-clip-text text-transparent">
-            🏆 우리들만의 시상식
+            🏆 제 1회 캠핑 시상식
           </h1>
           <p className="text-gray-400">이름을 선택하여 로그인하세요</p>
         </div>
@@ -135,5 +135,6 @@ export default function LoginPage() {
     </div>
   );
 }
+
 
 

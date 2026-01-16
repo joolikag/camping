@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
-import { getPollById, updateNomineeVoteCount, addVoteRecord, updateUserVotedStatus } from '@/lib/db';
+import { getPollById, updateNomineeVoteCount, addVoteRecord, updateUserVotedStatus, hasUserVotedInPoll } from '@/lib/db';
 import { DatabasePoll } from '@/types/database';
 import VoteCard from '@/components/VoteCard';
 import Image from 'next/image';
@@ -25,14 +25,20 @@ export default function VotePage() {
       return;
     }
 
-    if (currentUser.voted) {
+    setUser(currentUser);
+    checkVoteStatus(currentUser);
+    loadPoll();
+  }, [pollId, router]);
+
+  const checkVoteStatus = async (currentUser: ReturnType<typeof getCurrentUser>) => {
+    if (!currentUser) return;
+    const voted = await hasUserVotedInPoll(currentUser.id, pollId);
+    if (voted) {
+      alert('이미 이 투표에 참여하셨습니다.');
       router.push('/');
       return;
     }
-
-    setUser(currentUser);
-    loadPoll();
-  }, [pollId, router]);
+  };
 
   const loadPoll = async () => {
     try {
@@ -47,6 +53,14 @@ export default function VotePage() {
 
   const handleVote = async (nomineeId: string) => {
     if (!user || !poll || voting) return;
+
+    // 중복 투표 방지 체크
+    const alreadyVoted = await hasUserVotedInPoll(user.id, pollId);
+    if (alreadyVoted) {
+      alert('이미 이 투표에 참여하셨습니다. 한 번만 투표할 수 있습니다.');
+      router.push('/');
+      return;
+    }
 
     setVoting(true);
 

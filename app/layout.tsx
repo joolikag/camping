@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: '우리들만의 시상식',
-  description: '캠핑 커뮤니티 시상식',
+  title: '제 1회 캠핑 시상식',
+  description: '제 1회 캠핑 시상식',
 }
 
 export default function RootLayout({
